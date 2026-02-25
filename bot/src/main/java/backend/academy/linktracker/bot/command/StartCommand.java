@@ -18,6 +18,11 @@ public class StartCommand implements Command {
     }
 
     @Override
+    public String description() {
+        return "Перезапустить бота";
+    }
+
+    @Override
     public void handle(Update update) {
         var chatId = update.message().chat().id();
 

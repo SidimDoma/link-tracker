@@ -18,6 +18,11 @@ public class UnknownCommand implements Command {
     }
 
     @Override
+    public String description() {
+        return "__unknown__";
+    }
+
+    @Override
     public void handle(Update update) {
         var chatId = update.message().chat().id();
 

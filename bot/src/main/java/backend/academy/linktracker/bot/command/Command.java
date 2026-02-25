@@ -6,5 +6,7 @@ public interface Command {
 
     String name();
 
+    String description();
+
     void handle(Update update);
 }
