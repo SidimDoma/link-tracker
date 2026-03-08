@@ -1,11 +1,13 @@
 package backend.academy.linktracker.bot.dispatcher;
 
 import backend.academy.linktracker.bot.command.Command;
+import backend.academy.linktracker.bot.command.UnknownCommand;
+import backend.academy.linktracker.bot.service.StateService;
 import com.pengrad.telegrambot.model.Update;
 import jakarta.annotation.PostConstruct;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -14,16 +16,15 @@ import org.springframework.stereotype.Component;
 public class CommandDispatcher {
 
     private final List<Command> commands;
-    private final backend.academy.linktracker.bot.command.UnknownCommand unknownCommand;
+    private final UnknownCommand unknownCommand;
+    private final UserInputHandler userInputHandler;
+    private final StateService stateService;
 
     private Map<String, Command> commandMap;
 
     @PostConstruct
     public void init() {
-        commandMap = new HashMap<>();
-        for (Command command : commands) {
-            commandMap.put(command.name(), command);
-        }
+        commandMap = commands.stream().collect(Collectors.toMap(Command::name, c -> c));
     }
 
     public void dispatch(Update update) {
@@ -32,9 +33,18 @@ public class CommandDispatcher {
         }
 
         String text = update.message().text().trim();
-        String commandName = text.split("\\s+")[0];
 
-        Command command = commandMap.getOrDefault(commandName, unknownCommand);
-        command.handle(update);
+        if (text.startsWith("/")) {
+            stateService.clearState(update.message().chat().id());
+            String commandName = text.split("\\s+")[0];
+            Command command = commandMap.getOrDefault(commandName, unknownCommand);
+            command.handle(update);
+            return;
+        }
+
+        boolean handled = userInputHandler.tryHandle(update);
+        if (handled) return;
+
+        unknownCommand.handle(update);
     }
 }

@@ -4,6 +4,7 @@ import backend.academy.linktracker.bot.properties.TelegramProperties;
 import com.pengrad.telegrambot.TelegramBot;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.client.RestClient;
 
 @Configuration
 public class TelegramConfiguration {
@@ -19,5 +20,10 @@ public class TelegramConfiguration {
         }
 
         return builder.build();
+    }
+
+    @Bean
+    public RestClient scrapperRestClient() {
+        return RestClient.builder().baseUrl("http://localhost:8081").build();
     }
 }

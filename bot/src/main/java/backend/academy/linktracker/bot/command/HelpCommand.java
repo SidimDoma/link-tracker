@@ -4,9 +4,11 @@ import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.request.SendMessage;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 @Component
+@Order(1)
 @RequiredArgsConstructor
 public class HelpCommand implements Command {
 
@@ -28,8 +30,12 @@ public class HelpCommand implements Command {
 
         bot.execute(new SendMessage(chatId, """
                 Вот список доступных команд:
-                /start перезапуск бота
                 /help
+                /track начать отслеживание ссылки
+                /untrack прекратить отслеживание ссылки
+                /list список отслеживаемых ссылок
+                /cancel отменить действие
+                /start перезапуск бота (с остановкой текущих операций)
                 """));
     }
 }
