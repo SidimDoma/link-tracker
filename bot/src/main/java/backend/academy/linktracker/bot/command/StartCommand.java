@@ -1,10 +1,10 @@
 package backend.academy.linktracker.bot.command;
 
 import backend.academy.linktracker.bot.client.ScrapperClient;
+import backend.academy.linktracker.bot.dto.CommandResponse;
 import backend.academy.linktracker.bot.service.StateService;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
-import com.pengrad.telegrambot.request.SendMessage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -29,7 +29,7 @@ public class StartCommand implements Command {
     }
 
     @Override
-    public void handle(Update update) {
+    public CommandResponse handle(Update update) {
         var chatId = update.message().chat().id();
 
         stateService.clearState(chatId);
@@ -39,7 +39,6 @@ public class StartCommand implements Command {
         } catch (Exception ignored) {
         }
 
-        bot.execute(
-                new SendMessage(chatId, "Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды."));
+        return new CommandResponse("Добро пожаловать! Используйте /help, чтобы посмотреть доступные команды.");
     }
 }

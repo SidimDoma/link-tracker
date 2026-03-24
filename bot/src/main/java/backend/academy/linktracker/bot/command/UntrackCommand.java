@@ -1,9 +1,9 @@
 package backend.academy.linktracker.bot.command;
 
+import backend.academy.linktracker.bot.dto.CommandResponse;
 import backend.academy.linktracker.bot.service.StateService;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
-import com.pengrad.telegrambot.request.SendMessage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -27,11 +27,11 @@ public class UntrackCommand implements Command {
     }
 
     @Override
-    public void handle(Update update) {
+    public CommandResponse handle(Update update) {
         var chatId = update.message().chat().id();
 
         stateService.setState(chatId, StateService.UserState.WAITING_FOR_UNTRACK_LINK);
 
-        bot.execute(new SendMessage(chatId, "Введите ссылку, которую хотите удалить из отслеживания:"));
+        return new CommandResponse("Введите ссылку, которую хотите удалить из отслеживания:");
     }
 }

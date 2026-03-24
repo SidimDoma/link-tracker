@@ -1,8 +1,8 @@
 package backend.academy.linktracker.bot;
 
-import static org.mockito.ArgumentMatchers.any;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.bot.client.ScrapperClient;
@@ -12,7 +12,6 @@ import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Chat;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
-import com.pengrad.telegrambot.request.SendMessage;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,7 +33,7 @@ class ListCommandTest {
 
     @Test
     void shouldReturnLinks() {
-
+        // Given
         Update update = mock(Update.class);
         Message message = mock(Message.class);
         Chat chat = mock(Chat.class);
@@ -48,8 +47,11 @@ class ListCommandTest {
 
         when(client.getLinks(1L)).thenReturn(links);
 
-        command.handle(update);
+        var response = command.handle(update);
 
-        verify(bot).execute(any(SendMessage.class));
+        assertThat(response.message()).contains("https://github.com/test/repo");
+        assertThat(response.message()).contains("tag");
+
+        verifyNoInteractions(bot);
     }
 }

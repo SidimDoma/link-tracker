@@ -1,10 +1,10 @@
 package backend.academy.linktracker.bot.command;
 
 import backend.academy.linktracker.bot.client.ScrapperClient;
+import backend.academy.linktracker.bot.dto.CommandResponse;
 import backend.academy.linktracker.bot.dto.TrackedLinkResponse;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
-import com.pengrad.telegrambot.request.SendMessage;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.annotation.Order;
@@ -29,41 +29,33 @@ public class ListCommand implements Command {
     }
 
     @Override
-    public void handle(Update update) {
-
+    public CommandResponse handle(Update update) {
         if (update.message() == null || update.message().chat() == null) {
-            return;
+            return new CommandResponse("");
         }
 
         long chatId = update.message().chat().id();
 
-        List<TrackedLinkResponse> links;
-
         try {
-            links = scrapperClient.getLinks(chatId);
-        } catch (Exception e) {
-            bot.execute(new SendMessage(chatId, "Ошибка соединения со Scrapper."));
-            return;
-        }
+            List<TrackedLinkResponse> links = scrapperClient.getLinks(chatId);
 
-        if (links.isEmpty()) {
-            bot.execute(new SendMessage(chatId, "У вас пока нет отслеживаемых ссылок."));
-            return;
-        }
-
-        StringBuilder response = new StringBuilder("Ваши ссылки:\n");
-
-        for (TrackedLinkResponse link : links) {
-            response.append("• ").append(link.url());
-            List<String> tags = link.tags();
-
-            if (tags != null && !tags.isEmpty()) {
-                response.append(" [").append(String.join(", ", tags)).append("]");
+            if (links.isEmpty()) {
+                return new CommandResponse("У вас пока нет отслеживаемых ссылок.");
             }
 
-            response.append("\n");
-        }
+            StringBuilder response = new StringBuilder("Ваши ссылки:\n");
+            for (TrackedLinkResponse link : links) {
+                response.append("• ").append(link.url());
+                if (link.tags() != null && !link.tags().isEmpty()) {
+                    response.append(" [").append(String.join(", ", link.tags())).append("]");
+                }
+                response.append("\n");
+            }
 
-        bot.execute(new SendMessage(chatId, response.toString()));
+            return new CommandResponse(response.toString());
+
+        } catch (Exception e) {
+            return new CommandResponse("Ошибка соединения со Scrapper.");
+        }
     }
 }

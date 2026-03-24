@@ -1,8 +1,8 @@
 package backend.academy.linktracker.bot.command;
 
+import backend.academy.linktracker.bot.dto.CommandResponse;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
-import com.pengrad.telegrambot.request.SendMessage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
@@ -25,10 +25,9 @@ public class HelpCommand implements Command {
     }
 
     @Override
-    public void handle(Update update) {
-        var chatId = update.message().chat().id();
+    public CommandResponse handle(Update update) {
 
-        bot.execute(new SendMessage(chatId, """
+        return new CommandResponse("""
                 Вот список доступных команд:
                 /help
                 /track начать отслеживание ссылки
@@ -36,6 +35,6 @@ public class HelpCommand implements Command {
                 /list список отслеживаемых ссылок
                 /cancel отменить действие
                 /start перезапуск бота (с остановкой текущих операций)
-                """));
+                """);
     }
 }

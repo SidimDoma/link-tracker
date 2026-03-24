@@ -46,13 +46,11 @@ public class ScrapperClient {
     }
 
     public List<TrackedLinkResponse> getLinks(long chatId) {
-
-        List<TrackedLinkResponse> links = restClient
+        return restClient
                 .get()
-                .uri("/links/{chatId}", chatId)
+                .uri(uriBuilder ->
+                        uriBuilder.path("/links").queryParam("chatId", chatId).build())
                 .retrieve()
                 .body(new ParameterizedTypeReference<List<TrackedLinkResponse>>() {});
-
-        return links == null ? List.of() : links;
     }
 }

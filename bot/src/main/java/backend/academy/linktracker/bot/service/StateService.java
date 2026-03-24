@@ -7,11 +7,21 @@ import org.springframework.stereotype.Service;
 @Service
 public class StateService {
 
+    /**
+     * Состояния пользователя в процессе взаимодействия с ботом.
+     */
     public enum UserState {
-        BASE, // Бот ничего не ждет
-        WAITING_FOR_LINK, // Бот ждет URL
-        WAITING_FOR_TAGS, // Бот ждет теги для введенного URL
-        WAITING_FOR_UNTRACK_LINK // Ждем ссылку на untrack
+        /** Бот находится в режиме ожидания команды (ничего не ждет). */
+        BASE,
+
+        /** Бот ожидает от пользователя ввод URL-ссылки для добавления. */
+        WAITING_FOR_LINK,
+
+        /** Бот ожидает ввод тегов для ранее присланной ссылки. */
+        WAITING_FOR_TAGS,
+
+        /** Бот ожидает ссылку, которую пользователь хочет удалить из отслеживания. */
+        WAITING_FOR_UNTRACK_LINK
     }
 
     private final Map<Long, UserState> userStates = new ConcurrentHashMap<>();

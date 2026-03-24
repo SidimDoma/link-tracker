@@ -2,10 +2,14 @@ package backend.academy.linktracker.scrapper.updateChecker;
 
 import backend.academy.linktracker.scrapper.dto.GitHubResponse;
 import backend.academy.linktracker.scrapper.service.TrackedLink;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class GithubUpdateChecker implements UpdateChecker {
@@ -20,9 +24,11 @@ public class GithubUpdateChecker implements UpdateChecker {
     @Override
     public boolean hasUpdates(TrackedLink link) {
         try {
-            String[] parts = link.getUrl().split("/");
-            String owner = parts[3];
-            String repo = parts[4];
+            String[] parts = link.getUrl().replace("https://", "").split("/");
+            if (parts.length < 3) return false;
+
+            String owner = parts[1];
+            String repo = parts[2];
 
             GitHubResponse response = githubRestClient
                     .get()
@@ -30,13 +36,19 @@ public class GithubUpdateChecker implements UpdateChecker {
                     .retrieve()
                     .body(GitHubResponse.class);
 
-            if (response == null) {
+            if (response == null || response.updatedAt() == null) {
                 return false;
             }
 
-            return response.updatedAt().isAfter(link.getLastChecked());
+            Instant remoteUpdate = response.updatedAt().truncatedTo(ChronoUnit.SECONDS);
+            Instant lastChecked = link.getLastChecked().truncatedTo(ChronoUnit.SECONDS);
+
+            log.debug("Link: {}. Remote: {}, Local: {}", link.getUrl(), remoteUpdate, lastChecked);
+
+            return remoteUpdate.isAfter(lastChecked);
 
         } catch (Exception e) {
+            log.error("Failed to check updates for GitHub link: {}", link.getUrl(), e);
             return false;
         }
     }

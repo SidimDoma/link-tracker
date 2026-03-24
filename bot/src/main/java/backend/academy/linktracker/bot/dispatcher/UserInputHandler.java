@@ -1,11 +1,10 @@
 package backend.academy.linktracker.bot.dispatcher;
 
 import backend.academy.linktracker.bot.client.ScrapperClient;
+import backend.academy.linktracker.bot.dto.CommandResponse;
 import backend.academy.linktracker.bot.service.LinkValidator;
 import backend.academy.linktracker.bot.service.StateService;
-import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
-import com.pengrad.telegrambot.request.SendMessage;
 import java.util.Arrays;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -18,12 +17,10 @@ public class UserInputHandler {
 
     private final StateService stateService;
     private final ScrapperClient scrapperClient;
-    private final TelegramBot bot;
 
-    public boolean tryHandle(Update update) {
-
+    public CommandResponse tryHandle(Update update) {
         if (update.message() == null || update.message().text() == null) {
-            return false;
+            return null;
         }
 
         long chatId = update.message().chat().id();
@@ -32,56 +29,36 @@ public class UserInputHandler {
         var state = stateService.getState(chatId);
 
         return switch (state) {
-            case WAITING_FOR_LINK -> {
-                handleLink(chatId, text);
-                yield true;
-            }
-            case WAITING_FOR_TAGS -> {
-                handleTags(chatId, text);
-                yield true;
-            }
-            case WAITING_FOR_UNTRACK_LINK -> {
-                handleUntrack(chatId, text);
-                yield true;
-            }
-            default -> false;
+            case WAITING_FOR_LINK -> handleLink(chatId, text);
+            case WAITING_FOR_TAGS -> handleTags(chatId, text);
+            case WAITING_FOR_UNTRACK_LINK -> handleUntrack(chatId, text);
+            default -> null; // Раньше было false
         };
     }
 
-    private void handleLink(long chatId, String url) {
-
+    private CommandResponse handleLink(long chatId, String url) {
         if (!LinkValidator.isValidLink(url)) {
-
-            bot.execute(new SendMessage(chatId, "Некорректная ссылка. Попробуйте ещё раз."));
-            return;
+            return new CommandResponse("Некорректная ссылка. Попробуйте ещё раз.");
         }
 
         stateService.saveTempLink(chatId, url);
         stateService.setState(chatId, StateService.UserState.WAITING_FOR_TAGS);
 
-        bot.execute(new SendMessage(chatId, "Введите теги через запятую (или '-' если без тегов):"));
+        return new CommandResponse("Введите теги через запятую (или '-' если без тегов):");
     }
 
-    private void handleTags(long chatId, String input) {
-
+    private CommandResponse handleTags(long chatId, String input) {
         String url = stateService.getTempLink(chatId);
 
         if (url == null) {
-
             stateService.clearState(chatId);
-
-            bot.execute(new SendMessage(chatId, "Ошибка состояния. Начните заново через /track"));
-            return;
+            return new CommandResponse("Ошибка состояния. Начните заново через /track");
         }
 
         List<String> tags;
-
         if (input.equals("-")) {
-
             tags = List.of();
-
         } else {
-
             tags = Arrays.stream(input.split(","))
                     .map(String::trim)
                     .filter(s -> !s.isEmpty())
@@ -90,38 +67,33 @@ public class UserInputHandler {
 
         try {
             scrapperClient.addLink(chatId, url, tags);
-            bot.execute(new SendMessage(chatId, "Ссылка добавлена."));
-
+            stateService.clearState(chatId);
+            return new CommandResponse("Ссылка добавлена.");
         } catch (HttpClientErrorException.Conflict e) {
-            bot.execute(new SendMessage(chatId, "Ссылка уже отслеживается"));
-
+            stateService.clearState(chatId);
+            return new CommandResponse("Ссылка уже отслеживается");
         } catch (Exception e) {
-            bot.execute(new SendMessage(chatId, "Ошибка при добавлении ссылки"));
+            stateService.clearState(chatId);
+            return new CommandResponse("Ошибка при добавлении ссылки");
         }
-
-        stateService.clearState(chatId);
     }
 
-    private void handleUntrack(long chatId, String url) {
-
+    private CommandResponse handleUntrack(long chatId, String url) {
         if (!LinkValidator.isValidLink(url)) {
-            bot.execute(new SendMessage(chatId, "Некорректная ссылка. Попробуйте ещё раз."));
-            return;
+            return new CommandResponse("Некорректная ссылка. Попробуйте ещё раз.");
         }
 
         try {
             boolean removed = scrapperClient.removeLink(chatId, url);
+            stateService.clearState(chatId);
             if (removed) {
-                bot.execute(new SendMessage(chatId, "Ссылка удалена из отслеживания."));
-
+                return new CommandResponse("Ссылка удалена из отслеживания.");
             } else {
-                bot.execute(new SendMessage(chatId, "Эта ссылка не отслеживается."));
+                return new CommandResponse("Эта ссылка не отслеживается.");
             }
-
         } catch (Exception e) {
-            bot.execute(new SendMessage(chatId, "Не удалось удалить ссылку."));
+            stateService.clearState(chatId);
+            return new CommandResponse("Не удалось удалить ссылку.");
         }
-
-        stateService.clearState(chatId);
     }
 }
