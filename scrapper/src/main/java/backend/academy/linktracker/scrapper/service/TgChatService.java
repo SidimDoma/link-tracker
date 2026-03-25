@@ -1,30 +1,29 @@
 package backend.academy.linktracker.scrapper.service;
 
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import backend.academy.linktracker.scrapper.domain.repository.ChatRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+@RequiredArgsConstructor
 public class TgChatService {
 
-    private final Set<Long> chats = ConcurrentHashMap.newKeySet();
+    private final ChatRepository chatRepository;
 
     public void register(long id) {
-        chats.add(id);
+        chatRepository.add(id);
     }
 
     public void delete(long id) {
-
-        if (!chats.contains(id)) {
+        if (!chatRepository.exists(id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-
-        chats.remove(id);
+        chatRepository.remove(id);
     }
 
     public boolean exists(long id) {
-        return chats.contains(id);
+        return chatRepository.exists(id);
     }
 }

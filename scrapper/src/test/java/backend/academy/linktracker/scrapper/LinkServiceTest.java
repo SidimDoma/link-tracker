@@ -1,11 +1,11 @@
 package backend.academy.linktracker.scrapper;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import backend.academy.linktracker.scrapper.domain.repository.ChatRepository;
+import backend.academy.linktracker.scrapper.domain.repository.LinkRepository;
 import backend.academy.linktracker.scrapper.service.LinkService;
-import backend.academy.linktracker.scrapper.service.TgChatService;
-import backend.academy.linktracker.scrapper.service.TrackedLink;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,7 +17,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class LinkServiceTest {
 
     @Mock
-    private TgChatService tgChatService;
+    private LinkRepository linkRepository;
+
+    @Mock
+    private ChatRepository chatRepository;
 
     @InjectMocks
     private LinkService linkService;
@@ -25,11 +28,16 @@ class LinkServiceTest {
     @Test
     void shouldAddLink() {
         long chatId = 1L;
-        when(tgChatService.exists(chatId)).thenReturn(true);
+        String url = "https://github.com/test/repo";
+        List<String> tags = List.of("tag1");
 
-        linkService.addLink(chatId, "https://github.com/test/repo", List.of());
+        when(chatRepository.exists(chatId)).thenReturn(true);
+        when(linkRepository.add(url)).thenReturn(10L);
 
-        List<TrackedLink> links = linkService.getLinks(chatId);
-        assertEquals(1, links.size());
+        linkService.addLink(chatId, url, tags);
+
+        verify(linkRepository).add(url);
+        verify(linkRepository).subscribe(chatId, 10L);
+        verify(linkRepository).addTags(chatId, 10L, tags);
     }
 }

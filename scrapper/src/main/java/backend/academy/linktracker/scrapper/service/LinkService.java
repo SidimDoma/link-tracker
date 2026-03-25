@@ -1,10 +1,11 @@
 package backend.academy.linktracker.scrapper.service;
 
-import java.time.Instant;
-import java.util.ArrayList;
+import backend.academy.linktracker.scrapper.domain.Link;
+import backend.academy.linktracker.scrapper.domain.repository.ChatRepository;
+import backend.academy.linktracker.scrapper.domain.repository.LinkRepository;
+import jakarta.transaction.Transactional;
+import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -14,56 +15,50 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class LinkService {
 
-    private final TgChatService tgChatService;
-    private final Map<Long, List<TrackedLink>> storage = new ConcurrentHashMap<>();
+    private final LinkRepository linkRepository;
+    private final ChatRepository chatRepository;
 
-    public void addLink(Long chatId, String url, List<String> tags) {
-        if (!tgChatService.exists(chatId)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chat does not exist");
+    @Transactional
+    public void addLink(long chatId, String url, List<String> tags) {
+        if (!chatRepository.exists(chatId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Чат не зарегистрирован");
         }
 
-        List<TrackedLink> links = storage.computeIfAbsent(chatId, id -> new ArrayList<>());
+        Long linkId = linkRepository.add(url);
+        linkRepository.subscribe(chatId, linkId);
 
-        boolean alreadyExists = links.stream().anyMatch(link -> link.getUrl().equals(url));
-
-        if (alreadyExists) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Link already tracked");
-        }
-
-        links.add(new TrackedLink(url, tags, Instant.now()));
-    }
-
-    public void updateLastChecked(long chatId, String url, Instant time) {
-        List<TrackedLink> links = storage.get(chatId);
-        if (links == null) return;
-
-        for (TrackedLink link : links) {
-            if (link.getUrl().equals(url)) {
-                link.setLastChecked(time);
-            }
+        if (tags != null && !tags.isEmpty()) {
+            linkRepository.addTags(chatId, linkId, tags);
         }
     }
 
+    @Transactional
     public void removeLink(long chatId, String url) {
-        if (!tgChatService.exists(chatId)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        if (!chatRepository.exists(chatId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Чат не зарегистрирован");
         }
 
-        List<TrackedLink> links = storage.get(chatId);
-        if (links != null) {
-            links.removeIf(l -> l.getUrl().equals(url));
-        }
+        linkRepository.unsubscribe(chatId, url);
     }
 
-    public List<TrackedLink> getLinks(long chatId) {
-        return storage.getOrDefault(chatId, List.of());
+    public List<Link> getLinks(long chatId) {
+        return linkRepository.findAllByChatId(chatId);
     }
 
-    public Map<Long, List<TrackedLink>> getAll() {
-        return storage;
+    public void updateLastChecked(long linkId, OffsetDateTime time) {
+        linkRepository.updateLastCheckTime(linkId, time);
+    }
+
+    public List<Link> getLinksToUpdate(int limit) {
+        OffsetDateTime threshold = OffsetDateTime.now().minusMinutes(5);
+        return linkRepository.findOldest(threshold, limit);
+    }
+
+    public List<Long> getChatsForLink(long linkId) {
+        return linkRepository.findChatsByLinkId(linkId);
     }
 
     public void clear() {
-        storage.clear();
+        // Пустой метод для ScrapperIntegrationTest
     }
 }

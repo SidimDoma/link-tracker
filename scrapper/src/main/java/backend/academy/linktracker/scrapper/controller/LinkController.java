@@ -1,9 +1,9 @@
 package backend.academy.linktracker.scrapper.controller;
 
+import backend.academy.linktracker.scrapper.domain.Link;
 import backend.academy.linktracker.scrapper.dto.AddLinkRequest;
 import backend.academy.linktracker.scrapper.dto.RemoveLinkRequest;
 import backend.academy.linktracker.scrapper.service.LinkService;
-import backend.academy.linktracker.scrapper.service.TrackedLink;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -32,7 +32,7 @@ public class LinkController {
     }
 
     @GetMapping
-    public List<TrackedLink> getLinks(@RequestParam("chatId") long chatId) {
+    public List<Link> getLinks(@RequestParam("chatId") long chatId) {
         return linkService.getLinks(chatId);
     }
 }

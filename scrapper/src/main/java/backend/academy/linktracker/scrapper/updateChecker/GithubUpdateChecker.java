@@ -1,7 +1,8 @@
 package backend.academy.linktracker.scrapper.updateChecker;
 
+import backend.academy.linktracker.scrapper.domain.Link;
 import backend.academy.linktracker.scrapper.dto.GitHubResponse;
-import backend.academy.linktracker.scrapper.service.TrackedLink;
+import java.net.URI;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import lombok.RequiredArgsConstructor;
@@ -22,9 +23,10 @@ public class GithubUpdateChecker implements UpdateChecker {
     }
 
     @Override
-    public boolean hasUpdates(TrackedLink link) {
+    public boolean hasUpdates(Link link) {
         try {
-            String[] parts = link.getUrl().replace("https://", "").split("/");
+            URI uri = URI.create(link.url());
+            String[] parts = uri.getPath().split("/");
             if (parts.length < 3) return false;
 
             String owner = parts[1];
@@ -41,14 +43,13 @@ public class GithubUpdateChecker implements UpdateChecker {
             }
 
             Instant remoteUpdate = response.updatedAt().truncatedTo(ChronoUnit.SECONDS);
-            Instant lastChecked = link.getLastChecked().truncatedTo(ChronoUnit.SECONDS);
-
-            log.debug("Link: {}. Remote: {}, Local: {}", link.getUrl(), remoteUpdate, lastChecked);
+            Instant lastChecked = (link.lastCheckTime() != null ? link.lastCheckTime() : link.createdAt())
+                    .toInstant()
+                    .truncatedTo(ChronoUnit.SECONDS);
 
             return remoteUpdate.isAfter(lastChecked);
-
         } catch (Exception e) {
-            log.error("Failed to check updates for GitHub link: {}", link.getUrl(), e);
+            log.error("Failed to check updates for GitHub link: {}", link.url(), e);
             return false;
         }
     }

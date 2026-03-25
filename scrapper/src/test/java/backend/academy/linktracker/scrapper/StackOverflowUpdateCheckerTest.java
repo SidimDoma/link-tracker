@@ -6,11 +6,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import backend.academy.linktracker.scrapper.domain.Link;
 import backend.academy.linktracker.scrapper.dto.StackOverflowResponse;
 import backend.academy.linktracker.scrapper.properties.StackoverflowProperties;
-import backend.academy.linktracker.scrapper.service.TrackedLink;
 import backend.academy.linktracker.scrapper.updateChecker.StackOverflowUpdateChecker;
-import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.function.Function;
 import org.junit.jupiter.api.Test;
@@ -51,7 +51,13 @@ class StackOverflowUpdateCheckerTest {
         when(headersSpec.retrieve()).thenReturn(responseSpec);
         when(responseSpec.body(StackOverflowResponse.class)).thenReturn(response);
 
-        TrackedLink link = new TrackedLink("https://stackoverflow.com/questions/123/test", List.of(), Instant.now());
+        Link link = new Link(
+                1L,
+                "https://stackoverflow.com/questions/123/test",
+                OffsetDateTime.now(),
+                OffsetDateTime.now(),
+                OffsetDateTime.now(),
+                List.of());
 
         assertFalse(checker.hasUpdates(link));
     }

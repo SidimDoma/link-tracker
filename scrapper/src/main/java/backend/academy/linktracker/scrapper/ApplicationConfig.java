@@ -1,12 +1,27 @@
 package backend.academy.linktracker.scrapper;
 
+import backend.academy.linktracker.scrapper.dto.DatabaseAccessType;
+import jakarta.validation.constraints.NotNull;
+import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
 
+@Validated
 @ConfigurationProperties(prefix = "app", ignoreUnknownFields = false)
-public record ApplicationConfig(Github github, Stackoverflow stackoverflow, Clients clients) {
+public record ApplicationConfig(
+        @NotNull Github github,
+        @NotNull Stackoverflow stackoverflow,
+        @NotNull Clients clients,
+        @NotNull DatabaseAccessType databaseAccessType,
+        @NotNull Scheduler scheduler) {
     public record Github(String token) {}
 
     public record Stackoverflow(String key, String accessToken) {}
 
     public record Clients(String githubUrl, String stackoverflowUrl, String botUrl) {}
+
+    public record Scheduler(
+            boolean enable,
+            @NotNull Duration interval,
+            @NotNull Duration forceCheckDelay) {}
 }

@@ -1,8 +1,8 @@
 package backend.academy.linktracker.scrapper.updateChecker;
 
+import backend.academy.linktracker.scrapper.domain.Link;
 import backend.academy.linktracker.scrapper.dto.StackOverflowResponse;
 import backend.academy.linktracker.scrapper.properties.StackoverflowProperties;
-import backend.academy.linktracker.scrapper.service.TrackedLink;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -21,9 +21,9 @@ public class StackOverflowUpdateChecker implements UpdateChecker {
     }
 
     @Override
-    public boolean hasUpdates(TrackedLink link) {
+    public boolean hasUpdates(Link link) {
         try {
-            String questionId = extractQuestionId(link.getUrl());
+            String questionId = extractQuestionId(link.url());
 
             StackOverflowResponse response = stackoverflowRestClient
                     .get()
@@ -41,9 +41,9 @@ public class StackOverflowUpdateChecker implements UpdateChecker {
             }
 
             Instant lastActivity = response.items().getFirst().lastActivityInstant();
+            Instant lastChecked = (link.lastCheckTime() != null ? link.lastCheckTime() : link.createdAt()).toInstant();
 
-            return lastActivity.isAfter(link.getLastChecked());
-
+            return lastActivity.isAfter(lastChecked);
         } catch (Exception e) {
             return false;
         }
@@ -51,6 +51,6 @@ public class StackOverflowUpdateChecker implements UpdateChecker {
 
     private String extractQuestionId(String url) {
         String[] parts = url.split("/");
-        return parts[4]; // stackoverflow.com/questions/{id}/...
+        return parts[4];
     }
 }

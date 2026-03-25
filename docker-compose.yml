@@ -1,0 +1,16 @@
+services:
+  scrapper-db:
+    image: postgres:16
+    container_name: scrapper-db
+    restart: always
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: scrapper
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user -d scrapper"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
