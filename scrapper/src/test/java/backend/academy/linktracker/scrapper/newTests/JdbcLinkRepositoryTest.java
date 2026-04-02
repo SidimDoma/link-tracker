@@ -7,6 +7,7 @@ import backend.academy.linktracker.scrapper.domain.repository.jdbc.JdbcChatRepos
 import backend.academy.linktracker.scrapper.domain.repository.jdbc.JdbcLinkRepository;
 import jakarta.transaction.Transactional;
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,7 +45,7 @@ class JdbcLinkRepositoryTest extends IntegrationTest {
     void shouldFindOldLinks() {
         Long linkId = linkRepository.add("https://stackoverflow.com/q/1");
 
-        OffsetDateTime oldTime = OffsetDateTime.now().minusDays(10);
+        OffsetDateTime oldTime = OffsetDateTime.now().minusDays(10).truncatedTo(ChronoUnit.SECONDS);
         linkRepository.updateLastCheckTime(linkId, oldTime);
 
         List<Link> oldLinks = linkRepository.findOldest(OffsetDateTime.now().minusMinutes(5), 10);

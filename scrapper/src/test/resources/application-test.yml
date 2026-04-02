@@ -4,5 +4,22 @@ spring:
   liquibase:
     enabled: true
     change-log: classpath:migrations/master.xml
+  sql:
+    init:
+      mode: never
+
 app:
   database-access-type: jdbc
+  github:
+    token: ${GITHUB_TOKEN:default_token}
+  stackoverflow:
+    key: ${SO_KEY:default_key}
+    access-token: ${SO_ACCESS_TOKEN:default_access_token}
+  clients:
+    github-url: "https://api.github.com"
+    stackoverflow-url: "https://api.stackexchange.com"
+    bot-url: "http://localhost:8080"
+  scheduler:
+    enable: true
+    interval: 10s
+    force-check-delay: 10s

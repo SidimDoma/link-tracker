@@ -19,6 +19,6 @@ class MigrationTest extends IntegrationTest {
             WHERE table_name = 'links'
             """).query(String.class).list();
 
-        assertThat(columns).contains("id", "url", "last_check_time", "created_at");
+        assertThat(columns).contains("id", "url", "last_check_time", "last_update_time", "created_at");
     }
 }

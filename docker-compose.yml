@@ -9,8 +9,46 @@ services:
       POSTGRES_DB: scrapper
     ports:
       - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U user -d scrapper"]
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - tracker_network
+
+  scrapper:
+    build:
+      context: .
+      dockerfile: application.Dockerfile
+      args:
+        MODULE_NAME: scrapper
+    depends_on:
+      scrapper-db:
+        condition: service_healthy
+    env_file:
+      - ./scrapper/.env
+    networks:
+      - tracker_network
+
+  bot:
+    build:
+      context: .
+      dockerfile: application.Dockerfile
+      args:
+        MODULE_NAME: bot
+    depends_on:
+      - scrapper
+    env_file:
+      - ./bot/.env
+    networks:
+      - tracker_network
+
+networks:
+  tracker_network:
+    driver: bridge
+
+volumes:
+  postgres_data:

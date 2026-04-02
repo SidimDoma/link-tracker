@@ -32,9 +32,9 @@ public class JdbcLinkRepository implements LinkRepository {
 
     @Override
     public Long add(String url) {
+
         return jdbcClient
-                .sql("INSERT INTO links (url, last_check_time) VALUES (?, NOW()) "
-                        + "ON CONFLICT (url) DO UPDATE SET url = EXCLUDED.url RETURNING id")
+                .sql("INSERT INTO links (url, last_check_time) VALUES (?, NOW()) RETURNING id")
                 .param(url)
                 .query(Long.class)
                 .single();
@@ -60,9 +60,19 @@ public class JdbcLinkRepository implements LinkRepository {
 
     @Override
     public List<Link> findAllByChatId(long chatId) {
+
+        String sql = """
+    SELECT l.*, array_agg(lt.tag_name) FILTER (WHERE lt.tag_name IS NOT NULL) as tags
+    FROM links l
+    JOIN subscriptions s ON l.id = s.link_id
+    JOIN chats c ON s.chat_id = c.id
+    LEFT JOIN link_tags lt ON l.id = lt.link_id AND c.id = lt.chat_id
+    WHERE c.tg_chat_id = ?
+    GROUP BY l.id
+    """;
+
         return jdbcClient
-                .sql("SELECT l.* FROM links l JOIN subscriptions s ON l.id = s.link_id "
-                        + "JOIN chats c ON s.chat_id = c.id WHERE c.tg_chat_id = ?")
+                .sql(sql)
                 .param(chatId)
                 .query(linkRowMapper)
                 .list();
@@ -71,11 +81,12 @@ public class JdbcLinkRepository implements LinkRepository {
     @Override
     public List<Link> findOldest(OffsetDateTime threshold, int limit) {
         return jdbcClient
-                .sql("SELECT * FROM links WHERE last_check_time < ? OR last_check_time IS NULL "
-                        + "ORDER BY last_check_time ASC LIMIT ?")
-                .params(threshold, limit)
-                .query(linkRowMapper)
-                .list();
+            .sql("SELECT *, ARRAY[]::text[] as tags FROM links " +
+                "WHERE last_check_time < ? OR last_check_time IS NULL " +
+                "ORDER BY last_check_time ASC LIMIT ?")
+            .params(threshold, limit)
+            .query(linkRowMapper)
+            .list();
     }
 
     @Override
@@ -98,11 +109,14 @@ public class JdbcLinkRepository implements LinkRepository {
 
     @Override
     public void addTags(long chatId, long linkId, List<String> tags) {
+        String sql = """
+        INSERT INTO link_tags (chat_id, link_id, tag_name)
+        VALUES ((SELECT id FROM chats WHERE tg_chat_id = ?), ?, ?)
+        ON CONFLICT DO NOTHING
+        """;
+
         for (String tag : tags) {
-            jdbcClient
-                    .sql("INSERT INTO link_tags (chat_id, link_id, tag_name) VALUES (?, ?, ?) ON CONFLICT DO NOTHING")
-                    .params(chatId, linkId, tag)
-                    .update();
+            jdbcClient.sql(sql).params(chatId, linkId, tag).update();
         }
     }
 

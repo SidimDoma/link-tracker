@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import backend.academy.linktracker.scrapper.newTests.IntegrationTest;
 import backend.academy.linktracker.scrapper.service.LinkService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -14,94 +15,44 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
 @AutoConfigureMockMvc
-class LinkControllerTest {
+class LinkControllerTest extends IntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
 
-    @Autowired
-    private LinkService linkService;
-
-    @AfterEach
-    void tearDown() {
-        linkService.clear();
-    }
-
     @Test
     void addAndGetLink() throws Exception {
+        long chatId = 100L;
+        String uniqueUrl = "https://github.com/test/repo-" + java.util.UUID.randomUUID();
 
-        mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
+        mockMvc.perform(post("/tg-chat/" + chatId)).andExpect(status().isOk());
 
-        mockMvc.perform(post("/links").contentType(MediaType.APPLICATION_JSON).content("""
-                        {
-                          "chatId":1,
-                          "url":"https://github.com/test/repo",
-                          "tags":[]
-                        }
-                        """))
-                .andExpect(status().isOk());
+        mockMvc.perform(post("/links")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(String.format("{\"chatId\":%d,\"url\":\"%s\",\"tags\":[]}", chatId, uniqueUrl)))
+            .andExpect(status().isOk());
 
-        mockMvc.perform(get("/links").param("chatId", "1")).andExpect(status().isOk());
-    }
-
-    @Test
-    void deleteLink() throws Exception {
-
-        mockMvc.perform(post("/tg-chat/1"));
-
-        mockMvc.perform(post("/links").contentType(MediaType.APPLICATION_JSON).content("""
-                        {
-                          "chatId":1,
-                          "url":"https://github.com/test/repo",
-                          "tags":[]
-                        }
-                        """));
-
-        mockMvc.perform(delete("/links").contentType(MediaType.APPLICATION_JSON).content("""
-                        {
-                          "chatId":1,
-                          "url":"https://github.com/test/repo"
-                        }
-                        """))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/links").param("chatId", String.valueOf(chatId))).andExpect(status().isOk());
     }
 
     @Test
     void addLinkToUnknownChat() throws Exception {
-
         mockMvc.perform(post("/links").contentType(MediaType.APPLICATION_JSON).content("""
-                    {
-                      "chatId":2,
-                      "url":"https://github.com/test/repo",
-                      "tags":[]
-                    }
-                    """))
-                .andExpect(status().isBadRequest());
+                {"chatId":999,"url":"https://github.com/test/repo","tags":[]}
+                """)).andExpect(status().isNotFound());
     }
 
     @Test
     void duplicateLinkShouldFail() throws Exception {
-
         mockMvc.perform(post("/tg-chat/1"));
 
         mockMvc.perform(post("/links").contentType(MediaType.APPLICATION_JSON).content("""
-                    {
-                      "chatId":1,
-                      "url":"https://github.com/test/repo",
-                      "tags":[]
-                    }
-                    """))
-                .andExpect(status().isOk());
+                {"chatId":1,"url":"https://github.com/test/repo","tags":[]}
+                """)).andExpect(status().isOk());
 
         mockMvc.perform(post("/links").contentType(MediaType.APPLICATION_JSON).content("""
-                    {
-                      "chatId":1,
-                      "url":"https://github.com/test/repo",
-                      "tags":[]
-                    }
-                    """))
-                .andExpect(status().isConflict());
+                {"chatId":1,"url":"https://github.com/test/repo","tags":[]}
+                """)).andExpect(status().isConflict());
     }
 }

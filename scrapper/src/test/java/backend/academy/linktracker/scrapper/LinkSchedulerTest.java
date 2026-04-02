@@ -13,6 +13,7 @@ import backend.academy.linktracker.scrapper.client.BotClient;
 import backend.academy.linktracker.scrapper.domain.Link;
 import backend.academy.linktracker.scrapper.domain.repository.LinkRepository;
 import backend.academy.linktracker.scrapper.scheduler.LinkScheduler;
+import backend.academy.linktracker.scrapper.service.LinkService;
 import backend.academy.linktracker.scrapper.updateChecker.UpdateChecker;
 import backend.academy.linktracker.scrapper.updateChecker.UpdateCheckerRegistry;
 import java.time.OffsetDateTime;
@@ -27,7 +28,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class LinkSchedulerTest {
 
     @Mock
-    private LinkRepository linkRepository;
+    private LinkService linkService;
 
     @Mock
     private UpdateCheckerRegistry registry;
@@ -44,35 +45,28 @@ class LinkSchedulerTest {
     @Test
     void shouldSendUpdateIfChanged() {
         long chatId = 123L;
-        Link link = new Link(
-                1L,
-                "https://github.com/test/repo",
-                OffsetDateTime.now().minusHours(1),
-                OffsetDateTime.now(),
-                OffsetDateTime.now(),
-                List.of());
+        Link link = new Link(1L, "https://github.com/test/repo", OffsetDateTime.now(), OffsetDateTime.now(), OffsetDateTime.now(), List.of());
 
-        when(linkRepository.findOldest(any(), anyInt())).thenReturn(List.of(link));
+        when(linkService.getLinksToUpdate(anyInt())).thenReturn(List.of(link));
         when(registry.getChecker(link.url())).thenReturn(checker);
         when(checker.hasUpdates(link)).thenReturn(true);
-        when(linkRepository.findChatsByLinkId(link.id())).thenReturn(List.of(chatId));
+        when(linkService.getChatsForLink(link.id())).thenReturn(List.of(chatId));
 
         scheduler.checkUpdates();
 
         verify(botClient).sendUpdate(eq(chatId), eq(link.url()));
-        verify(linkRepository).updateLastCheckTime(eq(link.id()), any());
+        verify(linkService).updateLastChecked(eq(1L), any(OffsetDateTime.class));
     }
 
     @Test
     void shouldSkipIfNoChecker() {
-        Link link =
-                new Link(1L, "unknown", OffsetDateTime.now(), OffsetDateTime.now(), OffsetDateTime.now(), List.of());
-        when(linkRepository.findOldest(any(), anyInt())).thenReturn(List.of(link));
+        Link link = new Link(1L, "unknown", OffsetDateTime.now(), OffsetDateTime.now(), OffsetDateTime.now(), List.of());
+        when(linkService.getLinksToUpdate(anyInt())).thenReturn(List.of(link));
         when(registry.getChecker(anyString())).thenReturn(null);
 
         scheduler.checkUpdates();
 
         verify(botClient, never()).sendUpdate(anyLong(), anyString());
-        verify(linkRepository).updateLastCheckTime(eq(link.id()), any());
+        verify(linkService).updateLastChecked(eq(link.id()), any());
     }
 }
