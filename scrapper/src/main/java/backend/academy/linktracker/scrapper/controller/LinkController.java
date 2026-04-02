@@ -46,9 +46,9 @@ public class LinkController {
     public ResponseEntity<Void> handleConflict() {
         return ResponseEntity.status(HttpStatus.CONFLICT).build();
     }
+
     @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
     public ResponseEntity<String> handleResponseStatus(org.springframework.web.server.ResponseStatusException e) {
         return ResponseEntity.status(e.getStatusCode()).body(e.getReason());
     }
-
 }

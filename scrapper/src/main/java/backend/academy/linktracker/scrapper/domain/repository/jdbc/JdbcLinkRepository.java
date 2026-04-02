@@ -71,22 +71,18 @@ public class JdbcLinkRepository implements LinkRepository {
     GROUP BY l.id
     """;
 
-        return jdbcClient
-                .sql(sql)
-                .param(chatId)
-                .query(linkRowMapper)
-                .list();
+        return jdbcClient.sql(sql).param(chatId).query(linkRowMapper).list();
     }
 
     @Override
     public List<Link> findOldest(OffsetDateTime threshold, int limit) {
         return jdbcClient
-            .sql("SELECT *, ARRAY[]::text[] as tags FROM links " +
-                "WHERE last_check_time < ? OR last_check_time IS NULL " +
-                "ORDER BY last_check_time ASC LIMIT ?")
-            .params(threshold, limit)
-            .query(linkRowMapper)
-            .list();
+                .sql("SELECT *, ARRAY[]::text[] as tags FROM links "
+                        + "WHERE last_check_time < ? OR last_check_time IS NULL "
+                        + "ORDER BY last_check_time ASC LIMIT ?")
+                .params(threshold, limit)
+                .query(linkRowMapper)
+                .list();
     }
 
     @Override

@@ -1,13 +1,11 @@
 package backend.academy.linktracker.scrapper.service;
 
-import java.time.OffsetDateTime;
-import java.util.List;
 import backend.academy.linktracker.scrapper.domain.Link;
 import backend.academy.linktracker.scrapper.domain.repository.ChatRepository;
 import backend.academy.linktracker.scrapper.domain.repository.LinkRepository;
-import backend.academy.linktracker.scrapper.domain.repository.jdbc.JdbcChatRepository;
-import backend.academy.linktracker.scrapper.domain.repository.jdbc.JdbcLinkRepository;
 import jakarta.transaction.Transactional;
+import java.time.OffsetDateTime;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

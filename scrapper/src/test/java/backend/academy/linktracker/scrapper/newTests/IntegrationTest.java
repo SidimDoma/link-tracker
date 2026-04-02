@@ -16,9 +16,9 @@ public abstract class IntegrationTest {
 
     static {
         POSTGRES = new PostgreSQLContainer("postgres:16")
-            .withDatabaseName("scrapper")
-            .withUsername("postgres")
-            .withPassword("postgres");
+                .withDatabaseName("scrapper")
+                .withUsername("postgres")
+                .withPassword("postgres");
         POSTGRES.start();
     }
 

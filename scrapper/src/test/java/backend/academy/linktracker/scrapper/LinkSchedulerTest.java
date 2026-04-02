@@ -11,7 +11,6 @@ import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.scrapper.client.BotClient;
 import backend.academy.linktracker.scrapper.domain.Link;
-import backend.academy.linktracker.scrapper.domain.repository.LinkRepository;
 import backend.academy.linktracker.scrapper.scheduler.LinkScheduler;
 import backend.academy.linktracker.scrapper.service.LinkService;
 import backend.academy.linktracker.scrapper.updateChecker.UpdateChecker;
@@ -45,7 +44,13 @@ class LinkSchedulerTest {
     @Test
     void shouldSendUpdateIfChanged() {
         long chatId = 123L;
-        Link link = new Link(1L, "https://github.com/test/repo", OffsetDateTime.now(), OffsetDateTime.now(), OffsetDateTime.now(), List.of());
+        Link link = new Link(
+                1L,
+                "https://github.com/test/repo",
+                OffsetDateTime.now(),
+                OffsetDateTime.now(),
+                OffsetDateTime.now(),
+                List.of());
 
         when(linkService.getLinksToUpdate(anyInt())).thenReturn(List.of(link));
         when(registry.getChecker(link.url())).thenReturn(checker);
@@ -60,7 +65,8 @@ class LinkSchedulerTest {
 
     @Test
     void shouldSkipIfNoChecker() {
-        Link link = new Link(1L, "unknown", OffsetDateTime.now(), OffsetDateTime.now(), OffsetDateTime.now(), List.of());
+        Link link =
+                new Link(1L, "unknown", OffsetDateTime.now(), OffsetDateTime.now(), OffsetDateTime.now(), List.of());
         when(linkService.getLinksToUpdate(anyInt())).thenReturn(List.of(link));
         when(registry.getChecker(anyString())).thenReturn(null);
 
