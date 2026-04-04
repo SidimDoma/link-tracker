@@ -124,4 +124,12 @@ public class JdbcLinkRepository implements LinkRepository {
                 .query(String.class)
                 .list();
     }
+
+    @Override
+    public void updateLastUpdateTime(long linkId, OffsetDateTime time) {
+        jdbcClient
+                .sql("UPDATE links SET last_update_time = ? WHERE id = ?")
+                .params(time, linkId)
+                .update();
+    }
 }

@@ -22,4 +22,6 @@ public interface LinkRepository {
     void addTags(long chatId, long linkId, List<String> tags);
 
     List<String> findTags(long chatId, long linkId);
+
+    void updateLastUpdateTime(long linkId, OffsetDateTime time);
 }

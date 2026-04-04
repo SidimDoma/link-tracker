@@ -1,5 +1,6 @@
 package backend.academy.linktracker.scrapper.service;
 
+import backend.academy.linktracker.scrapper.ApplicationConfig;
 import backend.academy.linktracker.scrapper.domain.Link;
 import backend.academy.linktracker.scrapper.domain.repository.ChatRepository;
 import backend.academy.linktracker.scrapper.domain.repository.LinkRepository;
@@ -17,6 +18,7 @@ public class LinkService {
 
     private final LinkRepository linkRepository;
     private final ChatRepository chatRepository;
+    private final ApplicationConfig config;
 
     @Transactional
     public void addLink(long chatId, String url, List<String> tags) {
@@ -50,7 +52,7 @@ public class LinkService {
     }
 
     public List<Link> getLinksToUpdate(int limit) {
-        OffsetDateTime threshold = OffsetDateTime.now().minusMinutes(5);
+        OffsetDateTime threshold = OffsetDateTime.now().minus(config.scheduler().forceCheckDelay());
         return linkRepository.findOldest(threshold, limit);
     }
 
@@ -60,5 +62,9 @@ public class LinkService {
 
     public void clear() {
         // Пустой метод для ScrapperIntegrationTest
+    }
+
+    public void updateLastUpdateTime(Long id, OffsetDateTime time) {
+        linkRepository.updateLastUpdateTime(id, time);
     }
 }

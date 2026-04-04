@@ -13,7 +13,8 @@ public record ApplicationConfig(
         @NotNull Stackoverflow stackoverflow,
         @NotNull Clients clients,
         @NotNull DatabaseAccessType databaseAccessType,
-        @NotNull Scheduler scheduler) {
+        @NotNull Scheduler scheduler,
+        int batchSize) {
     public record Github(String token) {}
 
     public record Stackoverflow(String key, String accessToken) {}
@@ -23,5 +24,6 @@ public record ApplicationConfig(
     public record Scheduler(
             boolean enable,
             @NotNull Duration interval,
-            @NotNull Duration forceCheckDelay) {}
+            @NotNull Duration forceCheckDelay,
+            int threads) {}
 }

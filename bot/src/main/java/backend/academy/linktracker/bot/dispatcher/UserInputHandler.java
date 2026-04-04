@@ -32,7 +32,7 @@ public class UserInputHandler {
             case WAITING_FOR_LINK -> handleLink(chatId, text);
             case WAITING_FOR_TAGS -> handleTags(chatId, text);
             case WAITING_FOR_UNTRACK_LINK -> handleUntrack(chatId, text);
-            default -> null; // Раньше было false
+            default -> null;
         };
     }
 

@@ -82,12 +82,10 @@ public interface JpaLinkRepository extends JpaRepository<LinkEntity, Long>, Link
     List<LinkEntity> findOldestEntities(@Param("threshold") OffsetDateTime threshold, Pageable pageable);
 
     @Override
-    default void updateLastCheckTime(long linkId, OffsetDateTime time) {
-        findById(linkId).ifPresent(l -> {
-            l.setLastCheckTime(time);
-            save(l);
-        });
-    }
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Transactional
+    @Query("UPDATE LinkEntity l SET l.lastCheckTime = :time WHERE l.id = :id")
+    void updateLastCheckTime(@Param("id") long id, @Param("time") OffsetDateTime time);
 
     @Override
     @Query(
@@ -114,4 +112,10 @@ public interface JpaLinkRepository extends JpaRepository<LinkEntity, Long>, Link
     @Override
     @Query(value = "SELECT tag_name FROM link_tags WHERE chat_id = :chatId AND link_id = :linkId", nativeQuery = true)
     List<String> findTags(@Param("chatId") long chatId, @Param("linkId") long linkId);
+
+    @Override
+    @Modifying
+    @Transactional
+    @Query("UPDATE LinkEntity l SET l.lastUpdateTime = :time WHERE l.id = :id")
+    void updateLastUpdateTime(@Param("id") long id, @Param("time") OffsetDateTime time);
 }

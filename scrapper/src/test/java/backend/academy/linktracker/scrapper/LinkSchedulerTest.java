@@ -1,25 +1,19 @@
 package backend.academy.linktracker.scrapper;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
-import backend.academy.linktracker.scrapper.client.BotClient;
 import backend.academy.linktracker.scrapper.domain.Link;
 import backend.academy.linktracker.scrapper.scheduler.LinkScheduler;
 import backend.academy.linktracker.scrapper.service.LinkService;
-import backend.academy.linktracker.scrapper.updateChecker.UpdateChecker;
-import backend.academy.linktracker.scrapper.updateChecker.UpdateCheckerRegistry;
-import java.time.OffsetDateTime;
+import backend.academy.linktracker.scrapper.updateChecker.UpdateProcessor;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -30,49 +24,50 @@ class LinkSchedulerTest {
     private LinkService linkService;
 
     @Mock
-    private UpdateCheckerRegistry registry;
+    private ApplicationConfig config;
 
     @Mock
-    private UpdateChecker checker;
+    private UpdateProcessor updateProcessor;
 
-    @Mock
-    private BotClient botClient;
+    private final ExecutorService scrapperExecutor = Executors.newSingleThreadExecutor();
 
-    @InjectMocks
     private LinkScheduler scheduler;
 
-    @Test
-    void shouldSendUpdateIfChanged() {
-        long chatId = 123L;
-        Link link = new Link(
-                1L,
-                "https://github.com/test/repo",
-                OffsetDateTime.now(),
-                OffsetDateTime.now(),
-                OffsetDateTime.now(),
-                List.of());
+    @BeforeEach
+    void setUp() {
+        lenient().when(config.batchSize()).thenReturn(10);
 
-        when(linkService.getLinksToUpdate(anyInt())).thenReturn(List.of(link));
-        when(registry.getChecker(link.url())).thenReturn(checker);
-        when(checker.hasUpdates(link)).thenReturn(true);
-        when(linkService.getChatsForLink(link.id())).thenReturn(List.of(chatId));
+        lenient().when(linkService.getLinksToUpdate(anyInt())).thenReturn(Collections.emptyList());
 
-        scheduler.checkUpdates();
-
-        verify(botClient).sendUpdate(eq(chatId), eq(link.url()));
-        verify(linkService).updateLastChecked(eq(1L), any(OffsetDateTime.class));
+        scheduler = new LinkScheduler(linkService, config, updateProcessor, scrapperExecutor);
     }
 
     @Test
-    void shouldSkipIfNoChecker() {
-        Link link =
-                new Link(1L, "unknown", OffsetDateTime.now(), OffsetDateTime.now(), OffsetDateTime.now(), List.of());
-        when(linkService.getLinksToUpdate(anyInt())).thenReturn(List.of(link));
-        when(registry.getChecker(anyString())).thenReturn(null);
+    void shouldProcessLinksSuccessfully() {
+        Link link = new Link(1L, "https://github.com", null, null, null, List.of());
+        when(linkService.getLinksToUpdate(10)).thenReturn(List.of(link));
 
         scheduler.checkUpdates();
 
-        verify(botClient, never()).sendUpdate(anyLong(), anyString());
-        verify(linkService).updateLastChecked(eq(link.id()), any());
+        verify(updateProcessor, timeout(1000)).process(link);
+        verify(linkService).getLinksToUpdate(10);
+    }
+
+    @Test
+    void shouldHandleExceptionInAsyncProcess() {
+        Link link = new Link(1L, "https://bad-url.com", null, null, null, List.of());
+        when(linkService.getLinksToUpdate(10)).thenReturn(List.of(link));
+        doThrow(new RuntimeException("Ошибка обработки")).when(updateProcessor).process(any());
+        scheduler.checkUpdates();
+        verify(updateProcessor, timeout(1000)).process(link);
+    }
+
+    @Test
+    void shouldDoNothingWhenNoLinks() {
+        when(linkService.getLinksToUpdate(anyInt())).thenReturn(Collections.emptyList());
+
+        scheduler.checkUpdates();
+
+        verifyNoInteractions(updateProcessor);
     }
 }

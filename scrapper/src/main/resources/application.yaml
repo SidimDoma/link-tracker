@@ -40,3 +40,6 @@ app:
     enable: true
     interval: 10s
     force-check-delay: 10s
+    threads: 4
+
+  batch-size: 5
