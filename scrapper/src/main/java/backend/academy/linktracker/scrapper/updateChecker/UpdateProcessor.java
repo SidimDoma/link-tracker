@@ -33,9 +33,8 @@ public class UpdateProcessor {
             checker.checkUpdates(link).ifPresent(detail -> {
                 List<Long> chatIds = linkService.getChatsForLink(link.id());
 
-                if (!chatIds.isEmpty()) {
-                    LinkUpdate update = new LinkUpdate(link.id(), link.url(), detail, chatIds);
-
+                for (Long chatId : chatIds) {
+                    LinkUpdate update = new LinkUpdate(link.id(), link.url(), detail, chatId);
                     notificationService.notifyUsers(update);
                 }
 

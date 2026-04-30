@@ -1,8 +1,7 @@
 package backend.academy.linktracker.scrapper.service;
 
-import backend.academy.linktracker.scrapper.client.BotClient;
 import backend.academy.linktracker.scrapper.dto.LinkUpdate;
-import java.util.List;
+import backend.academy.linktracker.scrapper.dto.LinkUpdatesSender;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -12,17 +11,15 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class NotificationService {
 
-    private final BotClient botClient;
+    private final LinkUpdatesSender updatesSender;
 
     public void notifyUsers(LinkUpdate update) {
-        List<Long> ids = (List<Long>) update.chatId();
+        try {
+            updatesSender.sendUpdate(update);
 
-        for (Long id : ids) {
-            try {
-                botClient.sendUpdate(new LinkUpdate(update.id(), update.url(), update.detail(), id));
-            } catch (Exception e) {
-                log.error("Failed to send notification to chat {}: {}", id, e.getMessage());
-            }
+            log.info("Sent update for link {} to user {}", update.url(), update.chatId());
+        } catch (Exception e) {
+            log.error("Failed to send notification for link {}: {}", update.id(), e.getMessage());
         }
     }
 }

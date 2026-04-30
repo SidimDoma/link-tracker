@@ -2,7 +2,6 @@ services:
   scrapper-db:
     image: postgres:16
     container_name: scrapper-db
-    restart: always
     environment:
       POSTGRES_USER: user
       POSTGRES_PASSWORD: password
@@ -19,15 +18,144 @@ services:
     networks:
       - tracker_network
 
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.3.2
+    hostname: zookeeper
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_SERVER_ID: 1
+    networks:
+      - tracker_network
+
+  kafka-1:
+    image: confluentinc/cp-kafka:7.3.2
+    hostname: kafka-1
+    container_name: kafka-1
+    ports:
+      - "9093:9092"
+    environment:
+      - KAFKA_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_BROKER_ID=1
+      - KAFKA_LISTENERS=PLAINTEXT://:9092
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka-1:9092
+      - ALLOW_PLAINTEXT_LISTENER=yes
+      - KAFKA_AUTHORIZER_CLASS_NAME=kafka.security.authorizer.AclAuthorizer
+      - KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND=true
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=3
+      - KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=3
+      - KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=2
+    depends_on:
+      - zookeeper
+    networks:
+      - tracker_network
+    healthcheck:
+      test: [ "CMD-SHELL", "kafka-topics --bootstrap-server localhost:9092 --list" ]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+
+  kafka-2:
+    image: confluentinc/cp-kafka:7.3.2
+    container_name: kafka-2
+    ports:
+      - "9094:9092"
+    environment:
+      - KAFKA_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_BROKER_ID=2
+      - KAFKA_LISTENERS=PLAINTEXT://:9092
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka-2:9092
+      - ALLOW_PLAINTEXT_LISTENER=yes
+      - KAFKA_AUTHORIZER_CLASS_NAME=kafka.security.authorizer.AclAuthorizer
+      - KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND=true
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=3
+      - KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=3
+      - KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=2
+    depends_on:
+      - zookeeper
+    networks:
+      - tracker_network
+    healthcheck:
+      test: [ "CMD-SHELL", "kafka-topics --bootstrap-server localhost:9092 --list" ]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+
+  kafka-3:
+    image: confluentinc/cp-kafka:7.3.2
+    container_name: kafka-3
+    ports:
+      - "9095:9092"
+    environment:
+      - KAFKA_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_BROKER_ID=3
+      - KAFKA_LISTENERS=PLAINTEXT://:9092
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka-3:9092
+      - ALLOW_PLAINTEXT_LISTENER=yes
+      - KAFKA_AUTHORIZER_CLASS_NAME=kafka.security.authorizer.AclAuthorizer
+      - KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND=true
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=3
+      - KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=3
+      - KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=2
+    depends_on:
+      - zookeeper
+    networks:
+      - tracker_network
+    healthcheck:
+      test: [ "CMD-SHELL", "kafka-topics --bootstrap-server localhost:9092 --list" ]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-cluster-ui
+    ports:
+      - "8082:8082"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka-1:9092,kafka-2:9092,kafka-3:9092
+      DYNAMIC_CONFIG_ENABLED: 'true'
+      SERVER_PORT: 8082
+    depends_on:
+      kafka-1:
+        condition: service_healthy
+    networks:
+      - tracker_network
+
+  kafka-init:
+    image: confluentinc/cp-kafka:7.3.2
+    container_name: kafka-init
+    depends_on:
+      kafka-1:
+        condition: service_healthy
+    volumes:
+      - ./init-kafka.sh:/usr/bin/init-kafka.sh
+    environment:
+      KAFKA_TOPIC: updates.notifications
+      KAFKA_DLQ_TOPIC: updates.notifications.dlq
+    entrypoint: [ "/bin/sh" ]
+    command: [ "-c", "sh /usr/bin/init-kafka.sh" ]
+    networks:
+      - tracker_network
+
   scrapper:
     build:
       context: .
-      dockerfile: application.Dockerfile
+      dockerfile: scrapper.Dockerfile
       args:
         MODULE_NAME: scrapper
+    ports:
+      - "8081:8081"
+    environment:
+      - DATABASE_URL=jdbc:postgresql://scrapper-db:5432/scrapper
+      - APP_KAFKA_BOOTSTRAP_SERVERS=kafka-1:9092
+      - BOT_URL=http://bot:8080
     depends_on:
       scrapper-db:
         condition: service_healthy
+      kafka-1:
+        condition: service_started
     env_file:
       - ./scrapper/.env
     networks:
@@ -36,11 +164,17 @@ services:
   bot:
     build:
       context: .
-      dockerfile: application.Dockerfile
+      dockerfile: bot.Dockerfile
       args:
         MODULE_NAME: bot
+    ports:
+      - "8080:8080"
     depends_on:
       - scrapper
+    environment:
+      - APP_SCRAPPER_URL=http://scrapper:8081
+      - SCRAPPER_URL=http://scrapper:8081
+      - SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-1:9092,kafka-2:9092,kafka-3:9092
     env_file:
       - ./bot/.env
     networks:

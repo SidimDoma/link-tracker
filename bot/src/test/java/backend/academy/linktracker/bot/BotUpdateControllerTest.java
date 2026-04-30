@@ -10,7 +10,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
+@SpringBootTest(
+        properties = {
+            "app.use-queue=false",
+            "spring.kafka.bootstrap-servers=localhost:1",
+            "spring.main.allow-bean-definition-overriding=true"
+        })
 @AutoConfigureMockMvc
 class BotUpdateControllerTest {
 
@@ -19,11 +24,18 @@ class BotUpdateControllerTest {
 
     @Test
     void validUpdateShouldReturn200() throws Exception {
-
         mockMvc.perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content("""
                         {
-                          "chatId": 1,
-                          "url": "https://github.com/test/repo"
+                          "id": 1,
+                          "url": "https://github.com/test/repo",
+                          "detail": {
+                            "author": "test",
+                            "title": "test",
+                            "contentPreview": "test",
+                            "createdAt": "2023-10-10T10:10:10Z",
+                            "eventType": "UPDATE"
+                          },
+                          "chatId": 123
                         }
                         """))
                 .andExpect(status().isOk());
@@ -31,12 +43,12 @@ class BotUpdateControllerTest {
 
     @Test
     void invalidUpdateShouldReturn400() throws Exception {
-
         mockMvc.perform(post("/updates").contentType(MediaType.APPLICATION_JSON).content("""
-                        {
-                          "url": "https://github.com/test/repo"
-                        }
-                        """))
+                    {
+                      "chatId": "not-a-long",
+                      "url": []
+                    }
+                    """))
                 .andExpect(status().isBadRequest());
     }
 }

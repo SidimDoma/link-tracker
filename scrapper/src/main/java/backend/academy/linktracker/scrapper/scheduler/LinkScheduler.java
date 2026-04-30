@@ -55,35 +55,3 @@ public class LinkScheduler {
         log.info("Update check finished.");
     }
 }
-    //    private void processLink(Link link) {
-    //        try {
-    //            UpdateChecker checker = registry.getChecker(link.url());
-    //
-    //            if (checker == null) {
-    //                log.warn("No checker found for URL: {}", link.url());
-    //                return;
-    //            }
-    //
-    //            checker.checkUpdates(link).ifPresent(description -> {
-    //                List<Long> chatIds = linkService.getChatsForLink(link.id());
-    //                log.info("Update for {}. Notifying {} users", link.url(), chatIds.size());
-    //
-    //                for (Long chatId : chatIds) {
-    //                    botClient.sendUpdate(chatId, link.url(), description);
-    //                }
-    //
-    //                linkService.updateLastUpdateTime(link.id(), OffsetDateTime.now());
-    //            });
-    //
-    //        } catch (HttpClientErrorException.NotFound e) {
-    //            log.error("Resource not found (404): {}. Consider marking as broken.", link.url());
-    //        } catch (Exception e) {
-    //            log.error("Error during processing link {}: {}", link.url(), e.getMessage());
-    //        } finally {
-    //            try {
-    //                linkService.updateLastChecked(link.id(), OffsetDateTime.now());
-    //            } catch (Exception e) {
-    //                log.error("Failed to update last checked time for link {}", link.id(), e);
-    //            }
-    //        }
-    //    }

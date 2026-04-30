@@ -5,6 +5,12 @@ spring:
   application:
     name: scrapper
 
+  kafka:
+    bootstrap-servers: ${app.kafka.bootstrap-servers}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/scrapper}
     username: ${DATABASE_USERNAME:user}
@@ -21,8 +27,18 @@ spring:
       ddl-auto: validate
     show-sql: true
 
+logging:
+  level:
+    org.apache.kafka: WARN
+    org.springframework.kafka: WARN
+
 app:
   database-access-type: ${DATABASE_ACCESS_TYPE:jpa}
+
+  use-queue: true
+  kafka:
+    topic-name: "link.updates"
+    bootstrap-servers: "localhost:9092"
 
   clients:
     github-url: https://api.github.com
