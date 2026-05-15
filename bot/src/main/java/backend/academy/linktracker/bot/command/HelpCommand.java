@@ -8,7 +8,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 @Component
-@Order(1)
+@Order(6)
 @RequiredArgsConstructor
 public class HelpCommand implements Command {
 
@@ -29,12 +29,12 @@ public class HelpCommand implements Command {
 
         return new CommandResponse("""
                 Вот список доступных команд:
-                /help
+                /start перезапуск бота (с остановкой текущих операций)
                 /track начать отслеживание ссылки
                 /untrack прекратить отслеживание ссылки
                 /list список отслеживаемых ссылок
                 /cancel отменить действие
-                /start перезапуск бота (с остановкой текущих операций)
+                /help
                 """);
     }
 }

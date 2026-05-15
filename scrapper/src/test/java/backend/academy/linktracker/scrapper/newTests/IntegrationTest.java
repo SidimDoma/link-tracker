@@ -1,18 +1,31 @@
 package backend.academy.linktracker.scrapper.newTests;
 
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
+import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.DockerImageName;
 
 @Testcontainers
 @SpringBootTest
 @ActiveProfiles("test")
+@Import(IntegrationTest.RedisTestConfig.class)
 public abstract class IntegrationTest {
 
     static final PostgreSQLContainer POSTGRES;
+    static final GenericContainer<?> REDIS;
+    static final KafkaContainer KAFKA;
 
     static {
         POSTGRES = new PostgreSQLContainer("postgres:16")
@@ -22,6 +35,27 @@ public abstract class IntegrationTest {
         POSTGRES.start();
     }
 
+    static {
+        REDIS = new GenericContainer<>(DockerImageName.parse("redis:7.2-alpine")).withExposedPorts(6379);
+        REDIS.start();
+    }
+
+    static {
+        KAFKA = new KafkaContainer(DockerImageName.parse("apache/kafka:3.7.2"));
+        KAFKA.start();
+    }
+
+    @TestConfiguration
+    static class RedisTestConfig {
+        @Bean
+        @Primary
+        public RedisConnectionFactory redisConnectionFactory() {
+            RedisStandaloneConfiguration config =
+                    new RedisStandaloneConfiguration(REDIS.getHost(), REDIS.getFirstMappedPort());
+            return new LettuceConnectionFactory(config);
+        }
+    }
+
     @DynamicPropertySource
     static void overrideProperties(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
@@ -29,18 +63,11 @@ public abstract class IntegrationTest {
         registry.add("spring.datasource.password", POSTGRES::getPassword);
         registry.add("spring.liquibase.enabled", () -> "true");
 
-        registry.add("app.database-access-type", () -> "jdbc");
+        registry.add("spring.cache.type", () -> "redis");
 
-        registry.add("app.github.token", () -> "test_token");
-        registry.add("app.stackoverflow.key", () -> "test_key");
-        registry.add("app.stackoverflow.access-token", () -> "test_access");
-
-        registry.add("app.clients.github-url", () -> "http://localhost:8081");
-        registry.add("app.clients.stackoverflow-url", () -> "http://localhost:8081");
-        registry.add("app.clients.bot-url", () -> "http://localhost:8080");
+        registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
+        registry.add("spring.kafka.admin.properties.replication.factor", () -> "1");
 
         registry.add("app.scheduler.enable", () -> "false");
-        registry.add("app.scheduler.interval", () -> "10s");
-        registry.add("app.scheduler.force-check-delay", () -> "10s");
     }
 }

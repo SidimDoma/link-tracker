@@ -13,8 +13,8 @@ public class ScrapperApplication {
     //    public SpringLiquibase liquibase(DataSource dataSource) {
     //        SpringLiquibase liquibase = new SpringLiquibase();
     //        liquibase.setDataSource(dataSource);
-    //        liquibase.setChangeLog("classpath:migrations/master.xml"); // проверь путь к мастер-файлу
-    //        liquibase.setDropFirst(true); // <--- ВОТ ОНО. Сначала всё удалит, потом накатит.
+    //        liquibase.setChangeLog("classpath:migrations/master.xml");
+    //        liquibase.setDropFirst(true);
     //        return liquibase;
     //    }
 

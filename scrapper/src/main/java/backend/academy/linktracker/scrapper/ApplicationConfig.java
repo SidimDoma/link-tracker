@@ -16,7 +16,8 @@ public record ApplicationConfig(
         @NotNull Scheduler scheduler,
         int batchSize,
         boolean useQueue,
-        @NotNull KafkaConfig kafka) {
+        @NotNull KafkaConfig kafka,
+        @NotNull CacheConfig cache) {
     public record Github(String token) {}
 
     public record Stackoverflow(String key, String accessToken) {}
@@ -30,4 +31,6 @@ public record ApplicationConfig(
             int threads) {}
 
     public record KafkaConfig(String bootstrapServers, String topicName) {}
+
+    public record CacheConfig(@NotNull Duration ttl, String cacheName) {}
 }

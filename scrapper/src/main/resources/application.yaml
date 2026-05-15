@@ -27,6 +27,14 @@ spring:
       ddl-auto: validate
     show-sql: true
 
+  data:
+    redis:
+      cluster:
+        nodes:
+          - localhost:6379
+          - localhost:6380
+          - localhost:6381
+
 logging:
   level:
     org.apache.kafka: WARN
@@ -34,10 +42,12 @@ logging:
 
 app:
   database-access-type: ${DATABASE_ACCESS_TYPE:jpa}
+  cache:
+    ttl: 10m
 
   use-queue: true
   kafka:
-    topic-name: "link.updates"
+    topic-name: "updates.notifications"
     bootstrap-servers: "localhost:9092"
 
   clients:

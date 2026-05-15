@@ -105,8 +105,8 @@ public class GithubUpdateChecker implements UpdateChecker {
             return payload.path("pull_request").path("body").asText("");
 
         JsonNode commits = payload.path("commits");
-        if (commits.isArray()) {
-            return "Pushed " + commits.size() + " commit(s)";
+        if (commits.isArray() && !commits.isEmpty()) {
+            return commits.get(0).path("message").asText("");
         }
 
         return "No description provided";

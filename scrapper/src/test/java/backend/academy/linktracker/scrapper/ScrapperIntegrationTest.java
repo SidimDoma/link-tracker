@@ -45,6 +45,6 @@ class ScrapperIntegrationTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(get("/links?chatId=1")).andExpect(status().isOk());
+        mockMvc.perform(get("/links").header("Tg-Chat-Id", 1L)).andExpect(status().isOk());
     }
 }

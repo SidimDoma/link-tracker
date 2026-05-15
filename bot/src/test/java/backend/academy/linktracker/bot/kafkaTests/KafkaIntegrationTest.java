@@ -16,5 +16,17 @@ public abstract class KafkaIntegrationTest {
     @DynamicPropertySource
     static void overrideProperties(DynamicPropertyRegistry registry) {
         registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
+
+        registry.add(
+                "spring.kafka.producer.value-serializer",
+                () -> "org.springframework.kafka.support.serializer.JsonSerializer");
+
+        registry.add(
+                "spring.kafka.consumer.value-deserializer",
+                () -> "org.springframework.kafka.support.serializer.JsonDeserializer");
+
+        registry.add("spring.kafka.consumer.properties.spring.json.trusted.packages", () -> "*");
+
+        registry.add("spring.kafka.producer.properties.spring.json.add.type.headers", () -> "false");
     }
 }

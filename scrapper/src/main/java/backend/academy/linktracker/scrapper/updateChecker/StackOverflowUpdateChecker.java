@@ -37,6 +37,18 @@ public class StackOverflowUpdateChecker implements UpdateChecker {
         if (questionId == null) return Optional.empty();
 
         try {
+            String questionInfoResponse = stackoverflowRestClient
+                    .get()
+                    .uri("/questions/{id}?site=stackoverflow", questionId)
+                    .retrieve()
+                    .body(String.class);
+
+            JsonNode questionRoot = objectMapper.readTree(questionInfoResponse);
+            JsonNode questionItem = questionRoot.path("items").get(0);
+            if (questionItem == null) return Optional.empty();
+
+            String questionTitle = questionItem.path("title").asText("Вопрос на StackOverflow");
+
             String responseBody = stackoverflowRestClient
                     .get()
                     .uri("/questions/{id}/timeline?site=stackoverflow&filter=withbody", questionId)
@@ -48,9 +60,7 @@ public class StackOverflowUpdateChecker implements UpdateChecker {
             JsonNode root = objectMapper.readTree(responseBody);
             JsonNode items = root.path("items");
 
-            if (!items.isArray() || items.isEmpty()) {
-                return Optional.empty();
-            }
+            if (!items.isArray() || items.isEmpty()) return Optional.empty();
 
             JsonNode latestItem = StreamSupport.stream(items.spliterator(), false)
                     .filter(this::isRelevantEvent)
@@ -68,11 +78,18 @@ public class StackOverflowUpdateChecker implements UpdateChecker {
             }
 
             String type = latestItem.path("timeline_type").asText("unknown");
-            String author = latestItem.path("user").path("display_name").asText("Anonymous");
-            String body = latestItem.path("body").asText("No content");
 
-            return Optional.of(new UpdateDetail(
-                    author, "Обновление вопроса #" + questionId, truncate(body), createdAt, convertType(type)));
+            String author = latestItem
+                    .path("user")
+                    .path("display_name")
+                    .asText(latestItem.path("owner").path("display_name").asText("Anonymous"));
+
+            String body = latestItem.path("body").asText("");
+            if (body.isBlank()) {
+                body = latestItem.path("comment").asText("Описание отсутствует");
+            }
+
+            return Optional.of(new UpdateDetail(author, questionTitle, truncate(body), createdAt, convertType(type)));
 
         } catch (Exception e) {
             log.error("SO Update check failed for {}: {}", link.url(), e.getMessage());

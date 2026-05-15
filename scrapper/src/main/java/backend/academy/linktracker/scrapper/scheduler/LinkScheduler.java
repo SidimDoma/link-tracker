@@ -4,6 +4,7 @@ import backend.academy.linktracker.scrapper.ApplicationConfig;
 import backend.academy.linktracker.scrapper.domain.Link;
 import backend.academy.linktracker.scrapper.service.LinkService;
 import backend.academy.linktracker.scrapper.updateChecker.UpdateProcessor;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -41,6 +42,9 @@ public class LinkScheduler {
                                 updateProcessor.process(link);
                             } catch (Exception e) {
                                 failedLinks.add(link.url() + " : " + e.getMessage());
+                            } finally {
+
+                                linkService.updateLastChecked(link.id(), OffsetDateTime.now());
                             }
                         },
                         scrapperExecutor))
@@ -49,7 +53,7 @@ public class LinkScheduler {
         CompletableFuture.allOf(futures).join();
 
         if (!failedLinks.isEmpty()) {
-            log.error("Batch failed links: {}", failedLinks);
+            log.error("Batch check completed with errors. Failed links summary: {}", String.join(" | ", failedLinks));
         }
 
         log.info("Update check finished.");

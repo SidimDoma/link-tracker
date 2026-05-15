@@ -10,7 +10,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 @Component
-@Order(6)
+@Order(1)
 @RequiredArgsConstructor
 public class StartCommand implements Command {
 

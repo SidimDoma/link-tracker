@@ -8,6 +8,8 @@ import jakarta.transaction.Transactional;
 import java.time.OffsetDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,6 +23,7 @@ public class LinkService {
     private final ApplicationConfig config;
 
     @Transactional
+    @CacheEvict(value = "links", key = "#chatId")
     public void addLink(long chatId, String url, List<String> tags) {
         if (!chatRepository.exists(chatId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Чат не зарегистрирован");
@@ -35,6 +38,7 @@ public class LinkService {
     }
 
     @Transactional
+    @CacheEvict(value = "links", key = "#chatId")
     public void removeLink(long chatId, String url) {
         if (!chatRepository.exists(chatId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Чат не зарегистрирован");
@@ -43,6 +47,7 @@ public class LinkService {
         linkRepository.unsubscribe(chatId, url);
     }
 
+    @Cacheable(value = "links", key = "#chatId")
     public List<Link> getLinks(long chatId) {
         return linkRepository.findAllByChatId(chatId);
     }

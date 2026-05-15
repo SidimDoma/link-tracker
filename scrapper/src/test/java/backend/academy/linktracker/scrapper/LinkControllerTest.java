@@ -29,7 +29,7 @@ class LinkControllerTest extends IntegrationTest {
                         .content(String.format("{\"chatId\":%d,\"url\":\"%s\",\"tags\":[]}", chatId, uniqueUrl)))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(get("/links").param("chatId", String.valueOf(chatId))).andExpect(status().isOk());
+        mockMvc.perform(get("/links").header("Tg-Chat-Id", chatId)).andExpect(status().isOk());
     }
 
     @Test

@@ -70,4 +70,35 @@ class LinkSchedulerTest {
 
         verifyNoInteractions(updateProcessor);
     }
+
+    @Test
+    void shouldContinueProcessingWhenOneLinkFails() {
+        Link badLink = new Link(1L, "https://github.com/fail", null, null, null, List.of());
+        Link goodLink = new Link(2L, "https://github.com/ok", null, null, null, List.of());
+
+        when(linkService.getLinksToUpdate(10)).thenReturn(List.of(badLink, goodLink));
+
+        doThrow(new RuntimeException("API Error")).when(updateProcessor).process(badLink);
+        doNothing().when(updateProcessor).process(goodLink);
+
+        scheduler.checkUpdates();
+
+        verify(updateProcessor, timeout(1000)).process(badLink);
+        verify(updateProcessor, timeout(1000)).process(goodLink);
+
+        verify(linkService, timeout(1000)).updateLastChecked(eq(1L), any());
+        verify(linkService, timeout(1000)).updateLastChecked(eq(2L), any());
+    }
+
+    @Test
+    void shouldUpdateLastCheckedEvenIfProcessFails() {
+        Link link = new Link(1L, "https://github.com", null, null, null, List.of());
+        when(linkService.getLinksToUpdate(10)).thenReturn(List.of(link));
+
+        doThrow(new RuntimeException("Fatal Error")).when(updateProcessor).process(any());
+
+        scheduler.checkUpdates();
+
+        verify(linkService, timeout(1000)).updateLastChecked(eq(1L), any());
+    }
 }

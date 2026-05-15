@@ -26,5 +26,5 @@ app:
     debug: false
   use-queue: true
   kafka:
-    topic-name: link.updates
+    topic-name: "updates.notifications"
     consumer-group-id: link-tracker-bot-group

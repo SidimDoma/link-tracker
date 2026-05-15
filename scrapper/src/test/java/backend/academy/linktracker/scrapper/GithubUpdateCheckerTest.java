@@ -1,100 +1,129 @@
 package backend.academy.linktracker.scrapper;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import backend.academy.linktracker.scrapper.domain.Link;
-import backend.academy.linktracker.scrapper.dto.UpdateDetail;
 import backend.academy.linktracker.scrapper.updateChecker.GithubUpdateChecker;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.client.RestClient;
 
-@ExtendWith(MockitoExtension.class)
+@WireMockTest(httpPort = 8089)
 class GithubUpdateCheckerTest {
-
-    @Mock
-    private RestClient githubRestClient;
-
     private GithubUpdateChecker checker;
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     @BeforeEach
     void setUp() {
-        checker = new GithubUpdateChecker(githubRestClient, objectMapper);
+        RestClient restClient =
+                RestClient.builder().baseUrl("http://localhost:8089").build();
+        checker = new GithubUpdateChecker(restClient, objectMapper);
     }
 
     @Test
-    void supportsGithubLinks() {
-        assertTrue(checker.supports("https://github.com/user/repo"));
-        assertFalse(checker.supports("https://stackoverflow.com/q/1"));
-    }
+    void shouldReturnUpdateDetailForIssueEvent() {
+        String owner = "owner";
+        String repo = "repo";
+        Link link = new Link(
+                1L,
+                "https://github.com/" + owner + "/" + repo,
+                OffsetDateTime.now().minusDays(1),
+                null,
+                null,
+                List.of());
 
-    @Test
-    void shouldReturnUpdateDetailWhenNewEventsExist() {
-        OffsetDateTime lastCheck = OffsetDateTime.now().minusDays(1);
-        Link link = new Link(1L, "https://github.com/owner/repo", lastCheck, lastCheck, lastCheck, List.of());
+        stubFor(get(urlEqualTo("/repos/" + owner + "/" + repo + "/events?per_page=1"))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                    [
+                      {
+                        "type": "IssuesEvent",
+                        "created_at": "%s",
+                        "actor": { "login": "issue-closer" },
+                        "payload": {
+                          "action": "opened",
+                          "issue": { "title": "Critical bug in production", "body": "It just doesn't work!" }
+                        }
+                      }
+                    ]
+                    """.formatted(OffsetDateTime.now().toString()))));
 
-        String now = OffsetDateTime.now().toString();
-        String jsonResponse = """
-            [
-              {
-                "created_at": "%s",
-                "type": "PushEvent",
-                "actor": { "login": "test-user" },
-                "payload": {
-                  "commits": [{"message": "Fix all bugs"}]
-                }
-              }
-            ]
-            """.formatted(now);
-
-        var uriSpec = mock(RestClient.RequestHeadersUriSpec.class);
-        var headersSpec = mock(RestClient.RequestHeadersSpec.class);
-        var responseSpec = mock(RestClient.ResponseSpec.class);
-
-        when(githubRestClient.get()).thenReturn(uriSpec);
-        when(uriSpec.uri(anyString(), any(), any())).thenReturn(headersSpec);
-        when(headersSpec.retrieve()).thenReturn(responseSpec);
-        when(responseSpec.body(String.class)).thenReturn(jsonResponse);
-
-        Optional<UpdateDetail> result = checker.checkUpdates(link);
+        var result = checker.checkUpdates(link);
 
         assertTrue(result.isPresent());
-        UpdateDetail detail = result.get();
-        assertEquals("test-user", detail.author());
-        assertTrue(detail.title().contains("Fix all bugs"));
-        assertEquals("PushEvent", detail.eventType());
+        assertEquals("issue-closer", result.get().author());
+        assertTrue(result.get().title().contains("Critical bug"));
     }
 
     @Test
-    void shouldReturnEmptyWhenNoNewEvents() {
-        OffsetDateTime now = OffsetDateTime.now();
-        Link link = new Link(1L, "https://github.com/owner/repo", now, now, now, List.of());
+    void shouldTruncateLongBodyTo200Characters() {
+        OffsetDateTime past = OffsetDateTime.now().minusDays(1);
+        String longBody = "A".repeat(300);
+        String json = """
+        [ { "type": "PushEvent", "created_at": "%s", "actor": {"login":"u"},
+            "payload": { "commits": [{"message": "%s"}] } } ]
+        """.formatted(OffsetDateTime.now(), longBody);
 
-        String jsonResponse = "[{\"created_at\":\"" + now
-                + "\", \"type\":\"PushEvent\", \"actor\":{\"login\":\"u\"}, \"payload\":{}}]";
+        stubFor(get(anyUrl()).willReturn(okJson(json)));
 
-        var uriSpec = mock(RestClient.RequestHeadersUriSpec.class);
-        var headersSpec = mock(RestClient.RequestHeadersSpec.class);
-        var responseSpec = mock(RestClient.ResponseSpec.class);
+        var result = checker.checkUpdates(new Link(1L, "https://github.com/owner/repo", past, past, past, List.of()));
 
-        when(githubRestClient.get()).thenReturn(uriSpec);
-        when(uriSpec.uri(anyString(), any(), any())).thenReturn(headersSpec);
-        when(headersSpec.retrieve()).thenReturn(responseSpec);
-        when(responseSpec.body(String.class)).thenReturn(jsonResponse);
+        assertThat(result).isPresent();
+        assertThat(result.get().contentPreview()).hasSize(200);
+        assertThat(result.get().contentPreview()).endsWith("...");
+    }
 
-        Optional<UpdateDetail> result = checker.checkUpdates(link);
+    @Test
+    void shouldDetectGitHubPullRequest() {
+        OffsetDateTime past = OffsetDateTime.now().minusDays(1);
+        Link link = new Link(1L, "https://github.com/owner/repo", past, past, past, List.of());
+
+        stubFor(get(anyUrl()).willReturn(okJson("""
+    [
+      {
+        "type": "PullRequestEvent",
+        "created_at": "%s",
+        "actor": { "login": "coder" },
+        "payload": {
+          "action": "opened",
+          "pull_request": { "title": "Add Kafka support" }
+        }
+      }
+    ]
+    """.formatted(OffsetDateTime.now()))));
+
+        var result = checker.checkUpdates(link);
+
+        assertThat(result).isPresent();
+        assertThat(result.get().author()).isEqualTo("coder");
+    }
+
+    @Test
+    @DisplayName("Should return empty and log error on 403 Forbidden")
+    void shouldReturnEmptyOnApiError() {
+        stubFor(get(anyUrl())
+                .willReturn(aResponse().withStatus(403).withBody("{\"message\": \"API rate limit exceeded\"}")));
+
+        OffsetDateTime lastCheck = OffsetDateTime.now().minusDays(1);
+        Link link = new Link(1L, "...", lastCheck, lastCheck, lastCheck, List.of());
+
+        var result = checker.checkUpdates(link);
 
         assertTrue(result.isEmpty());
     }

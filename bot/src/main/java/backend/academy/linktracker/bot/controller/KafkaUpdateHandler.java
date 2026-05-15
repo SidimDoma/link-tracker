@@ -5,10 +5,12 @@ import backend.academy.linktracker.bot.dto.UpdateHandler;
 import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.request.ParseMode;
 import com.pengrad.telegrambot.request.SendMessage;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -22,7 +24,7 @@ public class KafkaUpdateHandler implements UpdateHandler {
 
     @Override
     @KafkaListener(topics = "${app.kafka.topic-name}", groupId = "${app.kafka.consumer-group-id}")
-    public void handleUpdate(LinkUpdate update) {
+    public void handleUpdate(@Payload @Valid LinkUpdate update) {
         log.info("Kafka Update received: {}", update);
         processUpdate(update);
     }
@@ -38,14 +40,11 @@ public class KafkaUpdateHandler implements UpdateHandler {
 
         String message = updateFormatter.formatMessage(update);
         SendMessage sendMessage = new SendMessage(update.chatId(), message);
+        sendMessage.parseMode(ParseMode.HTML);
 
         log.info("Sending message to {}: {}", update.chatId(), message);
 
-        try {
-            bot.execute(sendMessage.parseMode(ParseMode.HTML));
-            log.info("Successfully sent notification to chat {}", update.chatId());
-        } catch (Exception e) {
-            log.error("Failed to send to chatId {}: {}", update.chatId(), e.getMessage());
-        }
+        bot.execute(sendMessage);
+        log.info("Successfully sent notification to chat {}", update.chatId());
     }
 }
