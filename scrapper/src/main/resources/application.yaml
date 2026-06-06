@@ -5,9 +5,67 @@ spring:
   application:
     name: scrapper
 
+  kafka:
+    bootstrap-servers: ${app.kafka.bootstrap-servers}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/scrapper}
+    username: ${DATABASE_USERNAME:user}
+    password: ${DATABASE_PASSWORD:password}
+    driver-class-name: org.postgresql.Driver
+
+  liquibase:
+      change-log: "classpath:migrations/master.xml"
+      enabled: true
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+
+  data:
+    redis:
+      cluster:
+        nodes:
+          - localhost:6379
+          - localhost:6380
+          - localhost:6381
+
+logging:
+  level:
+    org.apache.kafka: WARN
+    org.springframework.kafka: WARN
+
 app:
+  database-access-type: ${DATABASE_ACCESS_TYPE:jpa}
+  cache:
+    ttl: 10m
+
+  use-queue: true
+  kafka:
+    topic-name: "updates.notifications"
+    bootstrap-servers: "localhost:9092"
+
+  clients:
+    github-url: https://api.github.com
+    stackoverflow-url: https://api.stackexchange.com/2.3
+    bot-url: ${BOT_URL:http://localhost:8080}
+
   stackoverflow:
     key: ${STACKOVERFLOW_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
     access-token: ${STACKOVERFLOW_ACCESS_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
+
   github:
     token: ${GITHUB_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
+
+  scheduler:
+    enable: true
+    interval: 10s
+    force-check-delay: 10s
+    threads: 4
+
+  batch-size: 5
